@@ -353,6 +353,8 @@ export class PluginConfigController {
 								return ConfigSectionBackground.SURFACE;
 							case "warning":
 								return ConfigSectionBackground.WARNING;
+							case "error":
+								return ConfigSectionBackground.ERROR;
 							default:
 								return ConfigSectionBackground.NONE;
 						}
