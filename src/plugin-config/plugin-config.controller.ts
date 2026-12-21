@@ -216,6 +216,46 @@ export class PluginConfigController {
 		};
 	}
 
+	@Post("user/:pluginId/:configId/search")
+	@ApiOperation({ operationId: "searchUserConfig" })
+	@ApiOkResponse({
+		type: PluginConfigResponse,
+	})
+	@ApiNotFoundResponse()
+	@ApiForbiddenResponse()
+	@HttpCode(HttpStatus.OK)
+	async searchUserConfig(
+		@Param("pluginId") pluginId: string,
+		@Param("configId") configId: string,
+		@ReqUser(FetchUserPipe) user: DBUser,
+		@Body() dto: PluginConfigSearchDto,
+	): Promise<PluginConfigResponse> {
+		const config = this.pluginConfigService.findUserConfig(pluginId, configId);
+		if (!config) {
+			throw new NotFoundException("Config not found");
+		}
+		const { configManager } = config;
+		if (!configManager.canUserAccess(user.uuid)) {
+			throw new ForbiddenException();
+		}
+
+		if (!config.configManager.search) {
+			throw new ServiceUnavailableException("Config doesn't implement search");
+		}
+
+		const results = await config.configManager.search(
+			user.uuid,
+			dto.id,
+			dto.query,
+		);
+		if (!results) {
+			throw new ForbiddenException();
+		}
+		return {
+			node: this.toResponse(results),
+		};
+	}
+
 	@Post("plugin/:pluginId/button")
 	@ApiOperation({ operationId: "activatePluginConfigButton" })
 	@ApiOkResponse({
@@ -239,6 +279,42 @@ export class PluginConfigController {
 		}
 
 		const results = await config.configManager.onButtonPress(dto.id);
+		return {
+			node: this.toResponse(results),
+		};
+	}
+
+	@Post("user/:pluginId/:configId/button")
+	@ApiOperation({ operationId: "activateUserConfigButton" })
+	@ApiOkResponse({
+		type: PluginConfigResponse,
+	})
+	@ApiNotFoundResponse()
+	@ApiForbiddenResponse()
+	@HttpCode(HttpStatus.OK)
+	async activateUserConfigButton(
+		@Param("pluginId") pluginId: string,
+		@Param("configId") configId: string,
+		@ReqUser(FetchUserPipe) user: DBUser,
+		@Body() dto: PluginConfigButtonDto,
+	): Promise<PluginConfigResponse> {
+		const config = this.pluginConfigService.findUserConfig(pluginId, configId);
+		if (!config) {
+			throw new NotFoundException("Config not found");
+		}
+		const { configManager } = config;
+		if (!configManager.canUserAccess(user.uuid)) {
+			throw new ForbiddenException();
+		}
+
+		if (!config.configManager.onButtonPress) {
+			throw new ServiceUnavailableException("Config doesn't implement buttons");
+		}
+
+		const results = await config.configManager.onButtonPress(user.uuid, dto.id);
+		if (!results) {
+			throw new ForbiddenException();
+		}
 		return {
 			node: this.toResponse(results),
 		};

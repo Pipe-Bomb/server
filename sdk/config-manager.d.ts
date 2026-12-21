@@ -84,7 +84,13 @@ export interface UserConfigManager {
 		userConfigManagerApiContext: UserConfigManagerApiContext,
 	): void | Promise<void>;
 
-	search?(id: string, query: string): Promise<ConfigNode | null>;
+	search?(
+		userId: string,
+		id: string,
+		query: string,
+	): Promise<ConfigNode | null>;
+
+	onButtonPress?(userId: string, id: string): Promise<ConfigNode | null>;
 }
 
 export interface ConfigSection {}
